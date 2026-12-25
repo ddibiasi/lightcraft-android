@@ -685,11 +685,14 @@
     <string name="masks_hide_mask">Hide mask</string>
     <string name="masks_invert">Invert</string>
     <string name="masks_invert_mask">Invert Mask</string>
+    <string name="masks_kind_background">Background</string>
     <string name="masks_kind_brush">Brush</string>
     <string name="masks_kind_color_range">Color Range</string>
     <string name="masks_kind_linear_gradient">Linear Gradient</string>
     <string name="masks_kind_luminance_range">Luminance Range</string>
     <string name="masks_kind_radial_gradient">Radial Gradient</string>
+    <string name="masks_kind_sky">Sky</string>
+    <string name="masks_kind_subject">Subject</string>
     <string name="masks_mask_name">Mask Name</string>
     <string name="masks_mask_overlay">MASK OVERLAY</string>
     <string name="masks_masks">Masks</string>

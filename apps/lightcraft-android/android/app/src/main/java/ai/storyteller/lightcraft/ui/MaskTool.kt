@@ -149,8 +149,14 @@ enum class MaskSection(@StringRes val label: Int, val icon: Glyph, val keys: Lis
     OPTICS(R.string.section_optics, LcIcon.SectionOptics, listOf("moire", "defringe")),
 }
 
-/** The kinds of mask the phone makes (the AI ones need a model the phone doesn't have). */
+/**
+ * The kinds of mask the phone makes, in the new mask sheet's groups: what the engine finds in the
+ * photo (with its own detectors: the phone has no AI model), shapes, ranges.
+ */
 val maskKinds = listOf(
+    Triple("subject", R.string.masks_kind_subject, LcIcon.Person),
+    Triple("sky", R.string.masks_kind_sky, LcIcon.Photos),
+    Triple("background", R.string.masks_kind_background, LcIcon.Invert),
     Triple("brush", R.string.masks_kind_brush, LcIcon.Pencil),
     Triple("linear", R.string.masks_kind_linear_gradient, LcIcon.Segments),
     Triple("radial", R.string.masks_kind_radial_gradient, LcIcon.Radial),
@@ -161,8 +167,9 @@ val maskKinds = listOf(
 fun maskIcon(kind: String): LcIcon = maskKinds.firstOrNull { it.first == kind }?.third ?: LcIcon.Effects
 
 /**
- * A mask kind's picture for the new mask sheet: a brush; a square fading from top to bottom; a
- * disc fading out from its middle; a dropper over a colour wheel; a dropper over a grey ramp.
+ * A mask kind's picture for the new mask sheet: its icon for what the engine finds in the photo; a
+ * brush; a square fading from top to bottom; a disc fading out from its middle; a dropper over a
+ * colour wheel; a dropper over a grey ramp.
  */
 @Composable
 fun MaskKindIcon(kind: String, modifier: Modifier, mono: Boolean = false) {
@@ -216,6 +223,7 @@ fun MaskKindIcon(kind: String, modifier: Modifier, mono: Boolean = false) {
             }
             MdIcon(MdIcon.Colorize, null, tint = Color(0xFFD0D0D0), size = 16.dp, modifier = Modifier.align(Alignment.TopEnd))
         }
+        "subject", "sky", "background" -> LcIcon(maskIcon(kind), null, tint = if (mono) Color.White else Color(0xFFB8B8B8), size = 22.dp, modifier = modifier.padding(1.dp))
         else -> MdIcon(MdIcon.Brush, null, tint = Color(0xFFB8B8B8), size = 22.dp, modifier = modifier.padding(1.dp))
     }
 }
@@ -962,7 +970,7 @@ fun NewMaskSheet(vm: AppViewModel, op: String?, onDismiss: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Lc.sectionChosen))
         Spacer(Modifier.height(16.dp))
-        listOf(maskKinds.take(3), maskKinds.drop(3)).forEachIndexed { g, group ->
+        maskKinds.chunked(3).forEachIndexed { g, group ->
             if (g > 0) {
                 Spacer(Modifier.height(7.dp))
                 Box(Modifier.align(Alignment.CenterHorizontally).width(320.dp).height(2.dp).background(Lc.panelButtonBorder))

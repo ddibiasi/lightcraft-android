@@ -900,3 +900,20 @@ fn an_imported_lens_database_lists_its_profiles_once_marked_whole() {
     assert!(chosen["skipped"][0]["why"].is_string(), "{chosen}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn sky_subject_and_background_masks_need_no_model() {
+    let s = MobileSession::demo();
+    let id = first_photo(&s);
+    s.open_photo(id).unwrap();
+    for kind in ["sky", "subject", "background"] {
+        let out = s.execute("mask.add".into(), format!(r#"{{"kind":"{kind}"}}"#)).unwrap();
+        // made at once by the engine's own detectors: nothing waits for a model
+        assert!(!out.contains(r#""pending":true"#), "{kind}: {out}");
+    }
+    let masks = s.masks(id);
+    assert_eq!(masks.iter().map(|m| m.kind.as_str()).collect::<Vec<_>>(), ["sky", "subject", "background"]);
+    // subject and background are each other's rest: one's overlay is not the other's
+    let shown = |m: &MaskInfo| s.render_view(id, 96, 96, false, false, Some(MaskOverlay { id: m.id, view: "whiteOnBlack".into(), color: 0, opacity: 50 })).unwrap().rgba;
+    assert_ne!(shown(&masks[1]), shown(&masks[2]));
+}
