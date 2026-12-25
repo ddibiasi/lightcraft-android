@@ -56,6 +56,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -84,11 +85,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -97,6 +100,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -957,8 +961,68 @@ private fun OpticsPanel(vm: AppViewModel, ed: EditorState) {
             Column(Modifier.hiddenWhileDragging()) {
                 SwitchRow(stringResource(R.string.edit_remove_chromatic_aberration), st?.removeCa == true) { vm.setOptics("remove_ca", it, "Remove CA") }
                 SwitchRow(stringResource(R.string.edit_enable_lens_corrections), lens) { vm.setOptics("lens_profile", it, "Lens Corrections") }
+                // a raw's lens can be chosen by hand, for one its file doesn't name or the database doesn't recognise
+                if (ed.info.raw) LensRow(ed.info.lens.takeIf { hasLens && it.isNotBlank() } ?: stringResource(R.string.lens_none), vm::pickLens)
             }
         }
+    }
+}
+
+/** The Optics panel's Lens Profile row, as its switches: the label at left, the photo's [lens] and a chevron at right. */
+@Composable
+private fun LensRow(lens: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(start = 16.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.lens_profile), color = Lc.panelText, fontFamily = Inter, fontSize = 14.sp)
+        Text(lens, color = Lc.textDim, fontFamily = Inter, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f).padding(start = 12.dp))
+        MdIcon(MdIcon.ChevronRight, null, tint = Lc.textDim, size = 22.dp)
+    }
+}
+
+/** What the lens picker lists (`lens.profiles`): the profiles [names] for the photo's camera, the one [chosen] by hand, and whether there is a [database]. */
+class LensChoices(val names: List<String>, val chosen: String?, val database: Boolean)
+
+/** Most lenses the picker lists at once (a mount can have hundreds): the search narrows them down. */
+private const val LENS_ROWS = 50
+
+/** The lens picker: the lens database's profiles for the photo's camera, searched by the words typed. */
+@Composable
+fun LensSheet(vm: AppViewModel, choices: LensChoices, onDismiss: () -> Unit) {
+    var search by remember { mutableStateOf("") }
+    LcSheet(onDismiss) {
+        SheetHeading(stringResource(R.string.lens_profile))
+        if (!choices.database) {
+            Text(stringResource(R.string.lens_no_database), color = Lc.textDim, fontFamily = Inter, fontSize = 14.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp))
+            return@LcSheet
+        }
+        val hint = stringResource(R.string.lens_search)
+        BasicTextField(
+            search,
+            onValueChange = { search = it },
+            singleLine = true,
+            textStyle = TextStyle(color = Lc.text, fontFamily = Inter, fontSize = 15.sp),
+            cursorBrush = SolidColor(Lc.text),
+            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().semantics { contentDescription = hint },
+            decorationBox = { field ->
+                Box(Modifier.height(40.dp).background(Lc.panelButton, RoundedCornerShape(4.dp)).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                    if (search.isEmpty()) Text(hint, color = Lc.textDim, fontFamily = Inter, fontSize = 15.sp)
+                    field()
+                }
+            },
+        )
+        val words = search.trim().split(' ').filter { it.isNotEmpty() }
+        val found = remember(search, choices) { choices.names.filter { name -> words.all { name.contains(it, ignoreCase = true) } } }
+        found.take(LENS_ROWS).forEach { name ->
+            SheetRow(null, name, selected = name == choices.chosen) {
+                vm.chooseLens(name)
+                onDismiss()
+            }
+        }
+        val more = found.size - LENS_ROWS
+        if (more > 0) Text(pluralStringResource(R.plurals.lens_more, more, more), color = Lc.textDim, fontFamily = Inter, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+        Spacer(Modifier.height(12.dp))
     }
 }
 

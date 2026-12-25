@@ -866,3 +866,37 @@ fn demo_photos_cannot_be_merged() {
     let why = merge(&s, "merge.hdr", &ids, json!({})).unwrap_err().to_string();
     assert!(why.contains("demo photo"), "{why}");
 }
+
+#[test]
+fn an_imported_lens_database_lists_its_profiles_once_marked_whole() {
+    let dir = temp_dir("lensdb");
+    std::fs::write(
+        dir.join("lenses.xml"),
+        r#"<lensdatabase>
+          <lens><maker>Testcam</maker><model>Testcam 18-55mm f/3.5-5.6</model><mount>T</mount><cropfactor>1.5</cropfactor>
+            <calibration><distortion model="poly3" focal="18" k1="-0.03" /></calibration>
+          </lens>
+        </lensdatabase>"#,
+    )
+    .unwrap();
+    let s = MobileSession::demo();
+    let id = first_photo(&s);
+    let profiles = |s: &MobileSession| serde_json::from_str::<Value>(&s.execute("lens.profiles".into(), format!(r#"{{"id":{id}}}"#)).unwrap()).unwrap();
+
+    // a folder still being copied into (no marker) is not read
+    use_lens_database(dir.to_string_lossy().into());
+    assert_eq!(profiles(&s)["database"], false);
+
+    std::fs::write(dir.join(lens_database_marker()), "test").unwrap();
+    lens_database_replaced();
+    let listed = profiles(&s);
+    assert_eq!(listed["database"], true);
+    assert_eq!(listed["profiles"], serde_json::json!(["Testcam 18-55mm f/3.5-5.6"]));
+
+    // a photo that can't take the profile (the demo's have no file) is skipped, with the reason the app shows
+    let chosen = s.execute("photo.chooseLensProfile".into(), format!(r#"{{"ids":[{id}],"lens":"Testcam 18-55mm f/3.5-5.6"}}"#)).unwrap();
+    let chosen: Value = serde_json::from_str(&chosen).unwrap();
+    assert_eq!(chosen["chosen"], serde_json::json!([]));
+    assert!(chosen["skipped"][0]["why"].is_string(), "{chosen}");
+    let _ = std::fs::remove_dir_all(&dir);
+}

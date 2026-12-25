@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
@@ -276,6 +277,8 @@ fun LcSheet(onDismiss: () -> Unit, inset: Dp = 0.dp, background: Color = Lc.bar,
                 .fillMaxWidth()
                 .onSizeChanged { drag.height = it.height }
                 .offset { IntOffset(0, drag.offset.roundToInt()) }
+                // a sheet with a text field stays above the keyboard
+                .imePadding()
                 .background(background)
                 // taps between its rows stay on the sheet
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}

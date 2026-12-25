@@ -251,6 +251,7 @@ fun EditorScreen(vm: AppViewModel, ed: EditorState, snackbar: SnackbarHostState)
         }
     }
     OverlayHost(ed.infoPage.takeIf { it }) { InfoPage(vm, ed) { ed.infoPage = false } }
+    OverlayHost(ed.lensPicker) { LensSheet(vm, it) { ed.lensPicker = null } }
     OverlayHost(ed.profileSheet) { sheet ->
         when (sheet) {
             "options" -> ProfileOptionsSheet(

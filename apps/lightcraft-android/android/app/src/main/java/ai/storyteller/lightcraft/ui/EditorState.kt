@@ -228,6 +228,9 @@ class EditorState(val photoId: ULong, info: PhotoInfo, val device: DeviceOrigin?
     /** Info and rating's page is open over the editor (its More menu). */
     var infoPage by mutableStateOf(false)
 
+    /** The lens picker, open with the profiles the photo can take. */
+    var lensPicker by mutableStateOf<LensChoices?>(null)
+
     /** The preset options sheet (the top bar's More while Presets is open), Manage Presets, and the preset held. */
     var presetOptions by mutableStateOf(false)
     var managePresets by mutableStateOf(false)

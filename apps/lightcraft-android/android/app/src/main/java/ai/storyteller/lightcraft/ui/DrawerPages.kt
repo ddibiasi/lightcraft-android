@@ -2,7 +2,10 @@ package ai.storyteller.lightcraft.ui
 
 import ai.storyteller.lightcraft.R
 import ai.storyteller.lightcraft.core.engineVersion
+import ai.storyteller.lightcraft.core.lensDatabaseSource
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -195,7 +198,13 @@ private fun OptionRow(label: String, selected: Boolean = false, chevron: Boolean
 fun PreferencesPage(vm: AppViewModel, onBack: () -> Unit) {
     var gpu by remember { mutableStateOf<Boolean?>(null) }
     var sub by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { gpu = vm.gpuEnabled() }
+    var lenses by remember { mutableStateOf<Int?>(null) }
+    val pickLenses = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.importLensDatabase(uris) { lenses = it } }
+    val uri = LocalUriHandler.current
+    LaunchedEffect(Unit) {
+        gpu = vm.gpuEnabled()
+        lenses = vm.lensCount()
+    }
     if (sub == "import") {
         ImportOptionsPage(vm) { sub = null }
         return
@@ -203,6 +212,17 @@ fun PreferencesPage(vm: AppViewModel, onBack: () -> Unit) {
     DrawerPage(stringResource(R.string.drawer_preferences), onBack) {
         // the reference's rows that open pages come first
         PageGroup { PageRow(stringResource(R.string.drawer_photo_import_options), null) { sub = "import" } }
+        PageGroup {
+            PageHeading(stringResource(R.string.lens_database))
+            val has = lenses?.let { if (it == 0) stringResource(R.string.lens_database_none) else pluralStringResource(R.plurals.lens_database_lenses, it, it) }
+            // a ZIP often comes without its type: any document, the import tells what it can read
+            PageRow(stringResource(R.string.lens_database_import), has) { runCatching { pickLenses.launch(arrayOf("*/*")) } }
+            Column(Modifier.padding(horizontal = 13.7.dp)) {
+                Text(stringResource(R.string.lens_database_note), color = pageNote, fontFamily = Inter, fontSize = 13.sp, lineHeight = 16.sp)
+                val source = remember { lensDatabaseSource() }
+                AboutLink(stringResource(R.string.lens_database_download), source) { runCatching { uri.openUri(source) } }
+            }
+        }
         gpu?.let { on ->
             PageGroup {
                 PageHeading(stringResource(R.string.drawer_rendering))

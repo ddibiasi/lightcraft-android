@@ -490,6 +490,33 @@ pub fn init_logging() {
     android_logger::init_once(android_logger::Config::default().with_max_level(log::LevelFilter::Info).with_tag("LightCraft"));
 }
 
+/// Read lens profiles from the lens database in `dir`: lensfun's XML files, which the user gets and
+/// imports (the app has no network), with the engine's marker file written last
+/// (`lensfun_download::MARKER`), so a half-copied folder is never read.
+#[uniffi::export]
+pub fn use_lens_database(dir: String) {
+    lightcraft_engine::lens_profiles::use_dir(Some(dir.into()));
+}
+
+/// The lens database's files were replaced: it is read again.
+#[uniffi::export]
+pub fn lens_database_replaced() {
+    lightcraft_engine::lens_profiles::replaced();
+}
+
+/// Where the user gets the lens database: lensfun's repository as a ZIP, at the commit the engine's
+/// own download is pinned to.
+#[uniffi::export]
+pub fn lens_database_source() -> String {
+    format!("https://github.com/lensfun/lensfun/archive/{}.zip", lightcraft_engine::lensfun_download::COMMIT)
+}
+
+/// The name of the file that marks a lens database folder as whole.
+#[uniffi::export]
+pub fn lens_database_marker() -> String {
+    lightcraft_engine::lensfun_download::MARKER.into()
+}
+
 /// One editing session: a library (on disk, or the in-memory demo) and everything done to it.
 #[derive(uniffi::Object)]
 pub struct MobileSession {

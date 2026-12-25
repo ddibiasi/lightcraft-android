@@ -4,6 +4,7 @@ import ai.storyteller.lightcraft.core.MobileException
 import ai.storyteller.lightcraft.core.MobileSession
 import ai.storyteller.lightcraft.core.RenderedImage
 import ai.storyteller.lightcraft.core.initLogging
+import ai.storyteller.lightcraft.core.useLensDatabase
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -26,6 +27,8 @@ class Engine private constructor(
     val stagingDir: File,
     /** The library's folder (null: the in-memory demo). */
     val libraryDir: File?,
+    /** The lens database's folder: lensfun's files, once the user imported them ([LensDatabase]). */
+    val lensDir: File,
     /** Why the library on disk could not be used, when the session is the in-memory demo instead. */
     val problem: String?,
     /**
@@ -65,6 +68,8 @@ class Engine private constructor(
             initLogging()
             val library = File(context.filesDir, LIBRARY_FOLDER)
             val staging = File(context.filesDir, "Import").apply { mkdirs() }
+            val lenses = File(context.filesDir, "lensfun")
+            useLensDatabase(lenses.absolutePath)
             var problem: String? = null
             val session = try {
                 // a new library starts with the procedural demo photos, so there is something to edit
@@ -79,7 +84,7 @@ class Engine private constructor(
             if (am?.isLowRamDevice == true) session.setMemoryBudget(256u)
             val ram = am?.let { ActivityManager.MemoryInfo().also(it::getMemoryInfo).totalMem } ?: 0L
             val zoomEdge = if (ram >= 7L shl 30) Int.MAX_VALUE else 2560
-            return Engine(session, staging, library.takeIf { problem == null }, problem, zoomEdge)
+            return Engine(session, staging, library.takeIf { problem == null }, lenses, problem, zoomEdge)
         }
     }
 }

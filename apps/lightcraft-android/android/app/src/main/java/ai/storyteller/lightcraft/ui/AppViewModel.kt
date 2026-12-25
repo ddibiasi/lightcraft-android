@@ -14,9 +14,12 @@ import ai.storyteller.lightcraft.core.PhotoInfo
 import ai.storyteller.lightcraft.core.PresetInfo
 import ai.storyteller.lightcraft.core.ProfileEntry
 import ai.storyteller.lightcraft.core.engineVersion
+import ai.storyteller.lightcraft.core.lensDatabaseMarker
+import ai.storyteller.lightcraft.core.lensDatabaseReplaced
 import ai.storyteller.lightcraft.core.whiteBalanceModes
 import ai.storyteller.lightcraft.engine.DevicePhoto
 import ai.storyteller.lightcraft.engine.Engine
+import ai.storyteller.lightcraft.engine.LensDatabase
 import ai.storyteller.lightcraft.engine.PhotoFiles
 import ai.storyteller.lightcraft.engine.toImageBitmap
 import android.app.Application
@@ -1813,6 +1816,69 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setVignetteStyle(style: String) = edit {
         it.execute("develop.merge", JSONObject().put("settings", JSONObject().put("vignette", JSONObject().put("style", style))).put("label", "Vignette Style").toString())
+    }
+
+    /** Open the lens picker with the lens database's profiles for the edited photo's camera. */
+    fun pickLens() {
+        val ed = editor ?: return
+        val e = engine ?: return
+        viewModelScope.launch {
+            runCatching { JSONObject(e.command { execute("lens.profiles", JSONObject().put("id", ed.photoId.toLong()).toString()) }) }
+                .onSuccess { r ->
+                    val names = r.getJSONArray("profiles").let { a -> List(a.length(), a::getString) }
+                    ed.lensPicker = LensChoices(names, if (r.isNull("chosen")) null else r.getString("chosen"), r.optBoolean("database"))
+                }
+                .onFailure { say(it.message) }
+        }
+    }
+
+    /** Give the edited photo the lens profile [name] (one of [pickLens]'s); says why when it can't have it. */
+    fun chooseLens(name: String) {
+        val ed = editor ?: return
+        var why: String? = null
+        edit(after = { why?.let { say(str(R.string.lens_not_applied, it)) } }) {
+            val params = JSONObject().put("ids", JSONArray().put(ed.photoId.toLong())).put("lens", name)
+            why = JSONObject(it.execute("photo.chooseLensProfile", params.toString())).optJSONArray("skipped")?.optJSONObject(0)?.optString("why")
+        }
+    }
+
+    /** How many lenses the lens database has (0: none imported). */
+    suspend fun lensCount(): Int {
+        val e = engine ?: return 0
+        return runCatching { JSONObject(e.command { execute("lens.databaseStatus", "") }).optInt("lenses") }.getOrDefault(0)
+    }
+
+    /**
+     * The lens database picked from the phone's files (lensfun's ZIP, or its XML files) replaces the
+     * one in use; the library's raws without a lens profile are then looked up in it. [done] hears
+     * how many lenses it has.
+     */
+    fun importLensDatabase(uris: List<Uri>, done: (Int) -> Unit) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            val e = lightcraft.engine.await().getOrNull() ?: return@launch
+            val staged = File(getApplication<Application>().cacheDir, "lens-import")
+            runCatching {
+                val files = withContext(Dispatchers.IO) {
+                    try {
+                        LensDatabase.install(PhotoFiles.stage(getApplication(), uris, staged), e.lensDir, lensDatabaseMarker())
+                    } finally {
+                        staged.deleteRecursively()
+                    }
+                }
+                if (files == 0) return@runCatching 0
+                e.command {
+                    lensDatabaseReplaced()
+                    execute("library.refreshLensProfiles", "")
+                    JSONObject(execute("lens.databaseStatus", "")).optInt("lenses")
+                }
+            }
+                .onSuccess { lenses ->
+                    say(if (lenses == 0) str(R.string.lens_database_unusable) else quantity(R.plurals.lens_database_imported, lenses))
+                    done(lenses)
+                }
+                .onFailure { say(str(R.string.import_failed, it.message)) }
+        }
     }
 
     /** An Optics switch: `remove_ca` or `lens_profile`. */

@@ -451,6 +451,31 @@
     <string name="info_will_be_exported_as_alt_text">Will be exported as alt-text</string>
     <string name="info_your_albums">Your albums</string>
 
+    <!-- lens -->
+    <string name="lens_database">Lens database</string>
+    <string name="lens_database_download">DOWNLOAD (ZIP, 3 MB)</string>
+    <string name="lens_database_import">Import lens database</string>
+    <plurals name="lens_database_imported">
+        <item quantity="one">Lens database imported: %d lens</item>
+        <item quantity="other">Lens database imported: %d lenses</item>
+    </plurals>
+    <plurals name="lens_database_lenses">
+        <item quantity="one">%d lens</item>
+        <item quantity="other">%d lenses</item>
+    </plurals>
+    <string name="lens_database_none">Not imported</string>
+    <string name="lens_database_note">Raw photos whose files carry no lens correction get one from lensfun\'s lens database (CC BY-SA 3.0). LightCraft doesn\'t include it and never goes online: download the ZIP with your browser, then import it here.</string>
+    <string name="lens_database_unusable">No lens database imported: the file holds no lensfun XML files</string>
+    <plurals name="lens_more">
+        <item quantity="one">%d more lens: search to find it</item>
+        <item quantity="other">%d more lenses: search to narrow them down</item>
+    </plurals>
+    <string name="lens_no_database">There is no lens database yet. Import one in Preferences, under Lens database.</string>
+    <string name="lens_none">None</string>
+    <string name="lens_not_applied">Lens profile not applied: %s</string>
+    <string name="lens_profile">Lens Profile</string>
+    <string name="lens_search">Search lenses</string>
+
     <!-- library -->
     <string name="library_clear">Clear</string>
     <string name="library_about_lightcraft">About LightCraft</string>
