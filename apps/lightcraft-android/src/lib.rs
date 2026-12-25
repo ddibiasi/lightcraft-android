@@ -456,6 +456,9 @@ pub struct DevelopState {
     pub lens_corrections: bool,
     /// The file carries lens correction data the lens corrections can use.
     pub has_lens_profile: bool,
+    /// What Lens Blur keeps in focus: `auto` (the photo's subject, estimated), or a shape in the
+    /// middle of the picture: `round`, `wide` or `tall`.
+    pub blur_focus: String,
     /// Why a raw can only be shown from its embedded preview (it renders as a JPEG).
     pub preview_only: Option<String>,
     /// Upright: `off`, `auto`, `guided`, `level`, `vertical` or `full`.
@@ -735,6 +738,7 @@ impl MobileSession {
             remove_ca: d.optics.remove_ca,
             lens_corrections: d.optics.lens_profile,
             has_lens_profile: p.embedded_lens.is_some(),
+            blur_focus: enum_id(d.lens_blur.shape),
             preview_only: p.preview_only.clone(),
             upright: enum_id(d.geometry.upright),
             constrain_crop: d.geometry.constrain_crop,
@@ -925,6 +929,12 @@ impl MobileSession {
             RELATIVE_TEMP => ("wb.temp".to_string(), relative_to_kelvin(value)),
             _ => (control, value),
         };
+        // Lens Blur has no switch on the phone: its amount switches it on (at 0 nothing is blurred)
+        if control == "lensBlur.amount" {
+            let blur = json!({"amount": value.clamp(0.0, 100.0), "enabled": true});
+            self.run("develop.merge", json!({"settings": {"lens_blur": blur}, "label": "Blur Amount"}))?;
+            return Ok(());
+        }
         self.run("develop.set", json!({"control": control, "value": value}))?;
         Ok(())
     }

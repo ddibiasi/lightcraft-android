@@ -917,3 +917,29 @@ fn sky_subject_and_background_masks_need_no_model() {
     let shown = |m: &MaskInfo| s.render_view(id, 96, 96, false, false, Some(MaskOverlay { id: m.id, view: "whiteOnBlack".into(), color: 0, opacity: 50 })).unwrap().rgba;
     assert_ne!(shown(&masks[1]), shown(&masks[2]));
 }
+
+#[test]
+fn lens_blur_is_switched_on_by_its_amount_in_one_step() {
+    let s = MobileSession::demo();
+    let id = first_photo(&s);
+    s.open_photo(id).unwrap();
+    assert_eq!(control(&s, "lensBlur.amount").section, "lensBlur");
+    let sharp = s.render_view(id, 128, 128, false, false, None).unwrap().rgba;
+    // a slider's drag: every value of it is one step
+    s.begin_adjustment("Blur Amount".into()).unwrap();
+    s.set_control("lensBlur.amount".into(), 30.0).unwrap();
+    s.set_control("lensBlur.amount".into(), 80.0).unwrap();
+    s.end_adjustment().unwrap();
+    assert_eq!(control(&s, "lensBlur.amount").value, 80.0);
+    assert_eq!(s.develop_state().unwrap().blur_focus, "auto");
+    let blurred = s.render_view(id, 128, 128, false, false, None).unwrap().rgba;
+    assert_ne!(sharp, blurred);
+    // a shape in the middle instead of the estimated subject blurs other parts
+    s.execute("develop.merge".into(), r#"{"settings":{"lens_blur":{"shape":"round"}},"label":"Blur Focus"}"#.into()).unwrap();
+    assert_eq!(s.develop_state().unwrap().blur_focus, "round");
+    assert_ne!(blurred, s.render_view(id, 128, 128, false, false, None).unwrap().rgba);
+    s.undo().unwrap();
+    s.undo().unwrap();
+    assert_eq!(control(&s, "lensBlur.amount").value, 0.0);
+    assert_eq!(sharp, s.render_view(id, 128, 128, false, false, None).unwrap().rgba);
+}

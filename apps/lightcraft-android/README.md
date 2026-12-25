@@ -9,7 +9,7 @@ Status: alpha, like the rest of LightCraft. You can browse the library (views, a
 sorting, search, a justified or square grid), import photos (JPEG, PNG, TIFF, WebP, DNG and the
 other raw formats LightCraft reads; not HEIC, which the engine can't decode yet), edit them with
 every develop slider, correct lenses (a raw's own data, or a profile from lensfun's database, which you
-download and import under Preferences), crop and straighten, paint masks and have the subject, the sky or the background selected for one, remove spots, correct red and pet eyes, merge photos into an
+download and import under Preferences), crop and straighten, paint masks and have the subject, the sky or the background selected for one, blur what is not the subject (Effects › Blur), remove spots, correct red and pet eyes, merge photos into an
 HDR or a panorama (the library's selection, under More), apply presets and profiles
 (previewed on the photo), rate and flag them (one at a time or a selection), undo and redo, compare
 against the original, and save or share JPEGs.
@@ -167,7 +167,7 @@ No Adobe code, icon, image, font, preset or profile is in the app.
 
 - iOS: the same crate with `crate-type` `staticlib` and `uniffi-bindgen generate --language swift`,
   and a SwiftUI shell.
-- The AI masks (they need their model on the phone).
+- The Object and Describe masks (they need the SAM 3 model, 3.4 GB, on the phone).
 - The editor's icons: the reference's editor blocks screenshots, so only its layout could be
   measured (from screen-reader dumps); its tools keep LightCraft's own icons.
 - Zoomed-in views rendered at 1:1 from the full-resolution source.

@@ -1881,6 +1881,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** What Lens Blur keeps in focus: `auto` (the subject), `round`, `wide` or `tall`. */
+    fun setBlurFocus(shape: String) = edit {
+        it.execute("develop.merge", JSONObject().put("settings", JSONObject().put("lens_blur", JSONObject().put("shape", shape))).put("label", "Blur Focus").toString())
+    }
+
     /** An Optics switch: `remove_ca` or `lens_profile`. */
     fun setOptics(key: String, on: Boolean, label: String) = edit {
         it.execute("develop.merge", JSONObject().put("settings", JSONObject().put("optics", JSONObject().put(key, on))).put("label", label).toString())

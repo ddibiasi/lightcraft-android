@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">LightCraft</string>
     <string name="import_into_lightcraft">Import into LightCraft</string>
+    <string name="edit_blur">Blur</string>
+    <string name="edit_blur_focus_round">Circle</string>
+    <string name="edit_blur_focus_subject">Subject</string>
+    <string name="edit_blur_focus_tall">Tall oval</string>
+    <string name="edit_blur_focus_wide">Wide oval</string>
     <string name="edit_in_lightcraft">Edit in LightCraft</string>
 
     <!-- action -->

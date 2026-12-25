@@ -59,7 +59,7 @@ enum class EditSection(@StringRes val label: Int, val icon: Glyph, val sections:
     AUTO(R.string.section_auto, LcIcon.SectionAuto, emptyList()),
     LIGHT(R.string.section_light, MdIcon.LightMode, listOf("light", "curve")),
     COLOR(R.string.section_color, MdIcon.Thermostat, listOf("color", "mixer", "bwMix", "grading")),
-    EFFECTS(R.string.section_effects, LcIcon.SectionEffects, listOf("effects", "vignette", "grain")),
+    EFFECTS(R.string.section_effects, LcIcon.SectionEffects, listOf("effects", "vignette", "grain", "lensBlur")),
     DETAIL(R.string.section_detail, LcIcon.SectionDetail, listOf("detail")),
     OPTICS(R.string.section_optics, LcIcon.SectionOptics, listOf("optics")),
     PROFILES(R.string.section_profiles, MdIcon.AutoAwesomeMotion, listOf("profile")),

@@ -190,7 +190,7 @@ fun SectionSheet(vm: AppViewModel, ed: EditorState, section: EditSection, modifi
                 else -> ColorPanel(vm, ed)
             }
             EditSection.EFFECTS -> {
-                Tabs(listOf("effects" to stringResource(R.string.edit_effects), "vignette" to stringResource(R.string.edit_vignette), "grain" to stringResource(R.string.edit_grain)), ed.effectsTab) { ed.effectsTab = it }
+                Tabs(listOf("effects" to stringResource(R.string.edit_effects), "vignette" to stringResource(R.string.edit_vignette), "grain" to stringResource(R.string.edit_grain), "blur" to stringResource(R.string.edit_blur)), ed.effectsTab) { ed.effectsTab = it }
                 EffectsPanel(vm, ed)
             }
             EditSection.DETAIL -> {
@@ -350,13 +350,22 @@ private fun LazyListScope.rows(vm: AppViewModel, ed: EditorState, rows: List<Pan
 
 /**
  * A panel's list: [header] items (they scroll with it, as the reference app's buttons do), then
- * [rows]; [bottom] under the last, as the reference's lists end (24 dp for Light and Color).
+ * [rows], then [footer] items; [bottom] under the last, as the reference's lists end (24 dp for Light and Color).
  */
 @Composable
-private fun PanelList(vm: AppViewModel, ed: EditorState, rows: List<PanelRow>, top: Dp = 0.dp, bottom: Dp = 16.dp, header: LazyListScope.() -> Unit = {}) {
+private fun PanelList(
+    vm: AppViewModel,
+    ed: EditorState,
+    rows: List<PanelRow>,
+    top: Dp = 0.dp,
+    bottom: Dp = 16.dp,
+    footer: LazyListScope.() -> Unit = {},
+    header: LazyListScope.() -> Unit = {},
+) {
     LazyColumn(Modifier.sheetList(), contentPadding = PaddingValues(top = top, bottom = bottom)) {
         header()
         rows(vm, ed, rows)
+        footer()
     }
 }
 
@@ -924,6 +933,15 @@ private fun EffectsPanel(vm: AppViewModel, ed: EditorState) {
         "grain" -> {
             val on = { e: EditorState -> e.value("grain.amount") != 0.0 }
             PanelList(vm, ed, listOf(SliderRow("grain.amount", stringResource(R.string.edit_amount))) + listOf("grain.size", "grain.roughness").map { SliderRow(it, shown = on) })
+        }
+        "blur" -> {
+            // Lens Blur: what stays sharp (the subject the engine estimates, or a shape in the middle), once there is blur
+            val on = { e: EditorState -> e.value("lensBlur.amount") > 0.0 }
+            val focus = listOf("auto" to R.string.edit_blur_focus_subject, "round" to R.string.edit_blur_focus_round, "wide" to R.string.edit_blur_focus_wide, "tall" to R.string.edit_blur_focus_tall)
+            PanelList(vm, ed, listOf(SliderRow("lensBlur.amount", stringResource(R.string.edit_amount))) + listOf("lensBlur.boost", "lensBlur.transition").map { SliderRow(it, shown = on) }, footer = {
+                // under the sliders: appearing with the first blur, it moves none of them
+                if (on(ed)) item(key = "focus") { Choices(focus.map { (id, label) -> id to stringResource(label) }, ed.state?.blurFocus) { vm.setBlurFocus(it) } }
+            })
         }
         else -> PanelList(vm, ed, listOf("effects.texture", "effects.clarity", "effects.dehaze").map { SliderRow(it) })
     }
