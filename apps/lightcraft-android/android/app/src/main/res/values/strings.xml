@@ -7,6 +7,11 @@
     <string name="edit_blur_focus_subject">Subject</string>
     <string name="edit_blur_focus_tall">Tall oval</string>
     <string name="edit_blur_focus_wide">Wide oval</string>
+    <string name="edit_denoise">Denoise</string>
+    <string name="edit_denoise_amount">Denoise Amount</string>
+    <string name="edit_denoise_failed">Denoise failed: %s</string>
+    <string name="edit_denoise_running">Denoising: %d%%</string>
+    <string name="edit_denoise_working">Denoising…</string>
     <string name="edit_in_lightcraft">Edit in LightCraft</string>
 
     <!-- action -->
@@ -78,6 +83,17 @@
     <string name="curve_parametric">Parametric curve</string>
     <string name="curve_point">Point curve</string>
     <string name="curve_red_channel">Red channel</string>
+
+    <!-- denoise -->
+    <string name="denoise_model">Denoise model</string>
+    <string name="denoise_model_builtin">Built-in</string>
+    <string name="denoise_model_download">DOWNLOAD (ONNX, 31 MB)</string>
+    <string name="denoise_model_import">Import denoise model</string>
+    <string name="denoise_model_install">Install</string>
+    <string name="denoise_model_install_question">Install %s?</string>
+    <string name="denoise_model_installed">Denoise model installed: %s</string>
+    <string name="denoise_model_installing">Installing…</string>
+    <string name="denoise_model_note">Denoise cleans raw photos with LightCraft\'s built-in denoiser, which needs nothing. A trained model can do better on very noisy photos. LightCraft doesn\'t include one and never goes online: download the RawNIND model with your browser, then import the file here.</string>
 
     <!-- drawer -->
     <string name="drawer_about_engine">LightCraft %s, the pure-Rust engine of the desktop app, running on this phone.</string>

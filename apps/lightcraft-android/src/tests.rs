@@ -943,3 +943,24 @@ fn lens_blur_is_switched_on_by_its_amount_in_one_step() {
     assert_eq!(control(&s, "lensBlur.amount").value, 0.0);
     assert_eq!(sharp, s.render_view(id, 128, 128, false, false, None).unwrap().rgba);
 }
+
+#[test]
+fn denoise_models_can_run_and_rendered_photos_have_no_denoise() {
+    let s = MobileSession::demo();
+    let id = first_photo(&s);
+    s.open_photo(id).unwrap();
+    // the build has the runtime for an imported model, and knows the RawNIND model to recognise its file
+    let models: Value = serde_json::from_str(&s.execute("denoise.models.list".into(), String::new()).unwrap()).unwrap();
+    assert_eq!(models["runtime"], true, "{models}");
+    let known: Vec<&Value> = models["models"].as_array().unwrap().iter().filter(|m| m["known"] == true).collect();
+    assert!(known.iter().any(|m| m["source"].as_str().is_some_and(|u| u.starts_with("https://")) && m["installed"] == false), "{models}");
+    assert!(denoise_model_source().is_some_and(|u| u.starts_with("https://") && u.ends_with(".onnx")));
+    // denoise cleans sensor data: a rendered photo has no switch for it
+    assert_eq!(s.develop_state().unwrap().denoise, None);
+    // a library on disk keeps imported models beside it
+    let lib = temp_dir("denoise-lib").join("Library");
+    let on_disk = MobileSession::open(lib.to_string_lossy().into(), false).unwrap();
+    let models: Value = serde_json::from_str(&on_disk.execute("denoise.models.list".into(), String::new()).unwrap()).unwrap();
+    assert_eq!(models["dir"], lib.with_file_name("denoise-models").to_string_lossy().as_ref());
+    assert!(s.execute("denoise.toggle".into(), format!(r#"{{"id":{id}}}"#)).is_err());
+}

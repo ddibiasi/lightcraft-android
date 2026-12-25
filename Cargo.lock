@@ -3279,6 +3279,7 @@ version = "0.24.0"
 dependencies = [
  "android_logger",
  "lightcraft-color",
+ "lightcraft-denoise-core",
  "lightcraft-engine",
  "lightcraft-geom",
  "log",

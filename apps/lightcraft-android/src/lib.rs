@@ -456,6 +456,9 @@ pub struct DevelopState {
     pub lens_corrections: bool,
     /// The file carries lens correction data the lens corrections can use.
     pub has_lens_profile: bool,
+    /// Whether Denoise is on (`enhance.denoise` is its amount); none: the photo isn't a raw, which
+    /// is what it cleans.
+    pub denoise: Option<bool>,
     /// What Lens Blur keeps in focus: `auto` (the photo's subject, estimated), or a shape in the
     /// middle of the picture: `round`, `wide` or `tall`.
     pub blur_focus: String,
@@ -518,6 +521,13 @@ pub fn lens_database_source() -> String {
 #[uniffi::export]
 pub fn lens_database_marker() -> String {
     lightcraft_engine::lensfun_download::MARKER.into()
+}
+
+/// Where the user gets the denoise model the engine knows (RawNIND, an ONNX file) to import it:
+/// the address the desktop app downloads it from.
+#[uniffi::export]
+pub fn denoise_model_source() -> Option<String> {
+    lightcraft_denoise_core::known::all().into_iter().find_map(|k| k.download.map(|d| d.url))
 }
 
 /// One editing session: a library (on disk, or the in-memory demo) and everything done to it.
@@ -599,6 +609,8 @@ impl MobileSession {
         }
         // the phone's own time for imports, edits and versions (the engine's default is a fixed test date)
         let mut s = Session::new().with_fs().with_system_clock();
+        // an imported denoise model is kept beside the library (a phone has no shared settings folder)
+        s.set_denoise_models_dir(Some(std::path::Path::new(&dir).with_file_name("denoise-models")));
         s.open_library(&dir, seed_demo).map_err(|e| MobileError::Library(e.to_string()))?;
         Ok(Arc::new(Self::wrap(s)))
     }
@@ -738,6 +750,7 @@ impl MobileSession {
             remove_ca: d.optics.remove_ca,
             lens_corrections: d.optics.lens_profile,
             has_lens_profile: p.embedded_lens.is_some(),
+            denoise: p.develops_raw().then(|| d.enhance.denoise_enabled()),
             blur_focus: enum_id(d.lens_blur.shape),
             preview_only: p.preview_only.clone(),
             upright: enum_id(d.geometry.upright),

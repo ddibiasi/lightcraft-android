@@ -1,6 +1,7 @@
 package ai.storyteller.lightcraft.ui
 
 import ai.storyteller.lightcraft.R
+import ai.storyteller.lightcraft.core.denoiseModelSource
 import ai.storyteller.lightcraft.core.engineVersion
 import ai.storyteller.lightcraft.core.lensDatabaseSource
 import androidx.activity.compose.BackHandler
@@ -31,7 +32,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -200,10 +203,35 @@ fun PreferencesPage(vm: AppViewModel, onBack: () -> Unit) {
     var sub by remember { mutableStateOf<String?>(null) }
     var lenses by remember { mutableStateOf<Int?>(null) }
     val pickLenses = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.importLensDatabase(uris) { lenses = it } }
+    // the denoise model in use (null: the built-in denoiser), and one picked whose terms are being shown
+    var model by remember { mutableStateOf<String?>(null) }
+    var offer by remember { mutableStateOf<DenoiseModelOffer?>(null) }
+    var installing by remember { mutableStateOf(false) }
+    val pickModel = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> vm.inspectDenoiseModel(uris) { offer = it } }
     val uri = LocalUriHandler.current
     LaunchedEffect(Unit) {
         gpu = vm.gpuEnabled()
         lenses = vm.lensCount()
+        model = vm.denoiseModel()
+    }
+    offer?.let { o ->
+        fun answer(accepted: Boolean) {
+            offer = null
+            installing = accepted
+            vm.installDenoiseModel(o, accepted) {
+                model = it
+                installing = false
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { answer(false) },
+            containerColor = Lc.dialog,
+            title = { Text(stringResource(R.string.denoise_model_install_question, o.name), fontFamily = Inter, color = Lc.text) },
+            // the model's own terms, as its maker wrote them
+            text = { Text("${o.licence}\n\n${o.notice}", fontFamily = Inter, color = Lc.textDim, modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = { answer(true) }) { Text(stringResource(R.string.denoise_model_install), fontFamily = Inter, color = Lc.selected) } },
+            dismissButton = { TextButton(onClick = { answer(false) }) { Text(stringResource(R.string.common_cancel), fontFamily = Inter, color = Lc.text) } },
+        )
     }
     if (sub == "import") {
         ImportOptionsPage(vm) { sub = null }
@@ -221,6 +249,15 @@ fun PreferencesPage(vm: AppViewModel, onBack: () -> Unit) {
                 Text(stringResource(R.string.lens_database_note), color = pageNote, fontFamily = Inter, fontSize = 13.sp, lineHeight = 16.sp)
                 val source = remember { lensDatabaseSource() }
                 AboutLink(stringResource(R.string.lens_database_download), source) { runCatching { uri.openUri(source) } }
+            }
+        }
+        PageGroup {
+            PageHeading(stringResource(R.string.denoise_model))
+            val has = if (installing) stringResource(R.string.denoise_model_installing) else model ?: stringResource(R.string.denoise_model_builtin)
+            PageRow(stringResource(R.string.denoise_model_import), has) { if (!installing) runCatching { pickModel.launch(arrayOf("*/*")) } }
+            Column(Modifier.padding(horizontal = 13.7.dp)) {
+                Text(stringResource(R.string.denoise_model_note), color = pageNote, fontFamily = Inter, fontSize = 13.sp, lineHeight = 16.sp)
+                remember { denoiseModelSource() }?.let { source -> AboutLink(stringResource(R.string.denoise_model_download), source) { runCatching { uri.openUri(source) } } }
             }
         }
         gpu?.let { on ->
@@ -402,3 +439,6 @@ private fun AboutLink(heading: String, link: String, onClick: () -> Unit) {
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp),
     )
 }
+
+/** A denoise model file checked before its install: where it is staged, its [name], the terms to show ([licence], [notice]) and its description as checked. */
+class DenoiseModelOffer(val path: String, val name: String, val licence: String, val notice: String, val manifest: JSONObject)

@@ -39,7 +39,9 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -1884,6 +1886,126 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** What Lens Blur keeps in focus: `auto` (the subject), `round`, `wide` or `tall`. */
     fun setBlurFocus(shape: String) = edit {
         it.execute("develop.merge", JSONObject().put("settings", JSONObject().put("lens_blur", JSONObject().put("shape", shape))).put("label", "Blur Focus").toString())
+    }
+
+    /** Denoise on or off for the edited raw; its first time starts at half. */
+    fun setDenoise(on: Boolean) {
+        val id = editor?.photoId ?: return
+        edit { it.execute("denoise.toggle", JSONObject().put("id", id.toLong()).put("enabled", on).toString()) }
+    }
+
+    /** The denoisers the edited raw can use (id to name) and the id of the one it uses. */
+    suspend fun denoiseMethods(): Pair<List<Pair<String, String>>, String>? {
+        val id = editor?.photoId ?: return null
+        val e = engine ?: return null
+        return runCatching {
+            val info = JSONObject(e.command { execute("denoise.photo.info", JSONObject().put("id", id.toLong()).toString()) })
+            val models = info.getJSONArray("models")
+            List(models.length()) { i -> models.getJSONObject(i).let { it.getString("id") to it.getString("name") } } to info.getJSONObject("model").getString("id")
+        }.getOrNull()
+    }
+
+    fun setDenoiseMethod(model: String) {
+        val id = editor?.photoId ?: return
+        edit(after = ::followDenoise) { it.execute("denoise.photo.model", JSONObject().put("id", id.toLong()).put("model", model).toString()) }
+    }
+
+    private var denoising: Job? = null
+
+    /**
+     * See the edited photo's denoised picture made: asked for here, the engine's work advances as
+     * it is pumped. Says how far it is under the Denoise switch, and shows the photo with it once
+     * it is there.
+     */
+    fun followDenoise() {
+        // (the photo followed before may be another one)
+        denoising?.cancel()
+        val e = engine ?: return
+        val ed = editor ?: return
+        val photo = JSONObject().put("id", ed.photoId.toLong()).put("ids", JSONArray().put(ed.photoId.toLong())).toString()
+        denoising = viewModelScope.launch {
+            var failed: String? = null
+            // (a picture already there is not made again)
+            var state = runCatching { e.command { execute("denoise.queue", photo) } }.map { "" }.getOrNull()
+            // a few pumps take the request in; a photo still idle after them has nothing coming
+            var idle = 0
+            var polls = 0
+            while (state != null && state != "ready" && idle < 8 && editor === ed) {
+                if (polls++ > 0) delay(250)
+                val now = runCatching {
+                    e.command {
+                        execute("denoise.pump", "")
+                        JSONObject(execute("denoise.status", photo)).optJSONObject("photo")
+                    }
+                }.getOrNull() ?: break
+                state = now.optString("state")
+                when (state) {
+                    // the built-in denoiser doesn't say how far it is
+                    "running" -> ed.denoiseNote = now.optInt("total").let { if (it > 0) str(R.string.edit_denoise_running, now.optInt("done") * 100 / it) else str(R.string.edit_denoise_working) }
+                    "queued" -> ed.denoiseNote = str(R.string.edit_denoise_working)
+                    "failed" -> failed = now.optString("why")
+                    // made while the photo was shown without it
+                    "ready" -> if (polls > 1) renderer.requestView()
+                    else -> idle++
+                }
+                if (failed != null) break
+            }
+            ed.denoiseNote = failed?.let { str(R.string.edit_denoise_failed, it) }
+        }
+    }
+
+    /** The denoise model new edits use: its name, or null for the built-in denoiser. */
+    suspend fun denoiseModel(): String? {
+        val e = engine ?: return null
+        return runCatching {
+            val models = JSONObject(e.command { execute("denoise.models.list", "") }).getJSONArray("models")
+            (0 until models.length()).map(models::getJSONObject).firstOrNull { it.optBoolean("selected") && it.optBoolean("installed") }?.getString("name")
+        }.getOrNull()
+    }
+
+    /**
+     * A denoise model picked from the phone's files (the ONNX the engine knows, or one with its
+     * `denoise-model.json`) is checked, never run; [ask] gets its terms to show before
+     * [installDenoiseModel].
+     */
+    fun inspectDenoiseModel(uris: List<Uri>, ask: (DenoiseModelOffer) -> Unit) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            val e = lightcraft.engine.await().getOrNull() ?: return@launch
+            val staged = File(getApplication<Application>().cacheDir, "denoise-import")
+            runCatching {
+                val files = withContext(Dispatchers.IO) {
+                    staged.deleteRecursively()
+                    PhotoFiles.stage(getApplication(), uris, staged)
+                }
+                // the model itself: a manifest picked with it only has to lie beside it
+                val model = files.firstOrNull { it.extension.lowercase() != "json" } ?: error(str(R.string.import_files_unreadable))
+                val found = JSONObject(e.command { execute("denoise.models.inspect", JSONObject().put("path", model.absolutePath).toString()) })
+                val manifest = found.getJSONObject("model")
+                val licence = manifest.getJSONObject("licence")
+                DenoiseModelOffer(model.absolutePath, manifest.getString("name"), licence.optString("name"), licence.optString("notice"), manifest)
+            }
+                .onSuccess(ask)
+                .onFailure {
+                    staged.deleteRecursively()
+                    say(str(R.string.import_failed, it.message))
+                }
+        }
+    }
+
+    /** Install [offer] (its terms accepted), or with [accepted] false drop it; [done] hears the model new edits use. */
+    fun installDenoiseModel(offer: DenoiseModelOffer, accepted: Boolean, done: (String?) -> Unit) {
+        val e = engine ?: return
+        viewModelScope.launch {
+            if (accepted) {
+                val params = JSONObject().put("path", offer.path).put("acknowledged", true).put("inspectedModel", offer.manifest)
+                runCatching { e.command { execute("denoise.models.install", params.toString()) } }
+                    .onSuccess { say(str(R.string.denoise_model_installed, offer.name)) }
+                    .onFailure { say(str(R.string.import_failed, it.message)) }
+            }
+            withContext(Dispatchers.IO) { File(offer.path).parentFile?.deleteRecursively() }
+            done(denoiseModel())
+        }
     }
 
     /** An Optics switch: `remove_ca` or `lens_profile`. */

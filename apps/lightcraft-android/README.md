@@ -8,11 +8,14 @@ server and the web build, and like them it drives the engine through commands
 Status: alpha, like the rest of LightCraft. You can browse the library (views, albums, filters,
 sorting, search, a justified or square grid), import photos (JPEG, PNG, TIFF, WebP, DNG and the
 other raw formats LightCraft reads; not HEIC, which the engine can't decode yet), edit them with
-every develop slider, correct lenses (a raw's own data, or a profile from lensfun's database, which you
-download and import under Preferences), crop and straighten, paint masks and have the subject, the sky or the background selected for one, blur what is not the subject (Effects › Blur), remove spots, correct red and pet eyes, merge photos into an
-HDR or a panorama (the library's selection, under More), apply presets and profiles
-(previewed on the photo), rate and flag them (one at a time or a selection), undo and redo, compare
-against the original, and save or share JPEGs.
+every develop slider, correct lenses (a raw's own data, or a profile from lensfun's database, which
+you download and import under Preferences), crop and straighten, paint masks and have the subject,
+the sky or the background selected for one, blur what is not the subject (Effects › Blur), denoise
+raws (Detail › Noise; with the built-in denoiser, or a model you download and import under
+Preferences), remove spots, correct red and pet eyes, merge photos into an HDR or a panorama (the
+library's selection, under More), apply presets and profiles (previewed on the photo), rate and flag
+them (one at a time or a selection), undo and redo, compare against the original, and save or share
+JPEGs.
 
 The screens follow the reference phone app's layout and behaviour.
 Where the reference uses Google's Material icons, so does LightCraft (the same Apache-2.0 set,
@@ -162,6 +165,13 @@ rebuilds only what changed. Gradle finds `cargo` in `~/.cargo/bin` (or `$CARGO`)
   time.
 
 No Adobe code, icon, image, font, preset or profile is in the app.
+
+Not in the app, and never fetched by it (it has no network permission): the person downloads these
+with a browser, from the links under Preferences, and imports the file.
+
+- lensfun's lens database (CC BY-SA 3.0): the lens profiles for raws whose files carry none.
+- The RawNIND denoise model (by Benoit Brummer, CC BY 4.0; an ONNX file): its terms are shown before
+  it is installed. Denoise works without it, with the engine's built-in denoiser.
 
 ## Next
 

@@ -228,6 +228,9 @@ class EditorState(val photoId: ULong, info: PhotoInfo, val device: DeviceOrigin?
     /** Info and rating's page is open over the editor (its More menu). */
     var infoPage by mutableStateOf(false)
 
+    /** How the photo's denoised picture is coming along, under the Denoise switch (none: made, or not asked for). */
+    var denoiseNote by mutableStateOf<String?>(null)
+
     /** The lens picker, open with the profiles the photo can take. */
     var lensPicker by mutableStateOf<LensChoices?>(null)
 

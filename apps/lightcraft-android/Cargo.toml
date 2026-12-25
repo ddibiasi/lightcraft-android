@@ -15,7 +15,11 @@ crate-type = ["cdylib", "lib"]
 workspace = true
 
 [dependencies]
-lightcraft-engine = { workspace = true }
+# denoise: runs denoise models (the built-in denoiser needs none); rawnind-model: knows the RawNIND
+# model by its file, so the one the user downloads installs without a manifest. Nothing is bundled.
+lightcraft-engine = { workspace = true, features = ["denoise", "rawnind-model"] }
+# the RawNIND model's address, for the link the user downloads it by
+lightcraft-denoise-core = { workspace = true }
 # the view ↔ photo mapping (an affine) for the tools that act on the photo
 lightcraft-geom = { workspace = true }
 # the point curves' spline, for the Curve tool to draw them as the engine applies them

@@ -251,6 +251,8 @@ fun EditorScreen(vm: AppViewModel, ed: EditorState, snackbar: SnackbarHostState)
         }
     }
     OverlayHost(ed.infoPage.takeIf { it }) { InfoPage(vm, ed) { ed.infoPage = false } }
+    // a raw with Denoise on: its denoised picture is made (or made again) while the photo is open
+    LaunchedEffect(ed.photoId, ed.state?.denoise) { if (ed.state?.denoise == true) vm.followDenoise() }
     OverlayHost(ed.lensPicker) { LensSheet(vm, it) { ed.lensPicker = null } }
     OverlayHost(ed.profileSheet) { sheet ->
         when (sheet) {

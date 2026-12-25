@@ -956,11 +956,27 @@ private fun DetailPanel(vm: AppViewModel, ed: EditorState) {
         return listOf(SliderRow(amount, amountLabel)) + details.map { SliderRow(it, shown = set) }
     }
     val rows = when (ed.detailTab) {
-        "noise" -> tab("detail.nrLuminance", listOf("detail.nrDetail", "detail.nrContrast"))
+        "noise" -> listOf(SliderRow("enhance.denoise", stringResource(R.string.edit_denoise_amount), shown = { it.state?.denoise == true })) + tab("detail.nrLuminance", listOf("detail.nrDetail", "detail.nrContrast"))
         "color" -> tab("detail.nrColor", listOf("detail.nrColorDetail", "detail.nrColorSmoothness"))
         else -> tab("detail.sharpenAmount", listOf("detail.sharpenRadius", "detail.sharpenDetail", "detail.sharpenMasking"))
     }
-    PanelList(vm, ed, rows)
+    // a raw's Denoise (the engine cleans its sensor data, in the background) comes before the Noise sliders
+    val denoise = ed.state?.denoise.takeIf { ed.detailTab == "noise" }
+    PanelList(vm, ed, rows) {
+        if (denoise != null) item(key = "denoise") { DenoiseRows(vm, ed, denoise) }
+    }
+}
+
+/** Denoise's switch; while it is on, how its picture is coming along and, with a model imported, which denoiser makes it. */
+@Composable
+private fun DenoiseRows(vm: AppViewModel, ed: EditorState, on: Boolean) {
+    var methods by remember { mutableStateOf<Pair<List<Pair<String, String>>, String>?>(null) }
+    LaunchedEffect(ed.photoId, on, ed.history) { methods = if (on) vm.denoiseMethods() else null }
+    Column(Modifier.hiddenWhileDragging()) {
+        SwitchRow(stringResource(R.string.edit_denoise), on, onChange = vm::setDenoise)
+        ed.denoiseNote?.takeIf { on }?.let { Text(it, color = Lc.textDim, fontFamily = Inter, fontSize = 13.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) }
+        methods?.takeIf { it.first.size > 1 }?.let { (all, used) -> Choices(all, used, vm::setDenoiseMethod) }
+    }
 }
 
 /**
